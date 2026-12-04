@@ -8,3 +8,6 @@
 dashboard/playwright-report/
 dashboard/test-results/
 .vscode/settings.json
+__pycache__/
+.pytest_cache/
+verification-report.json

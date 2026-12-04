@@ -1,3 +1,8 @@
+> **墨圆大模型（Moyuan Teach）官方公开教学旗舰项目 · Stage 3 架构实战**
+>
+> 本仓库由 [`moyuan-teach/teach-modelport`](https://github.com/moyuan-teach/teach-modelport) 公开维护（完整同步自上游 [`tiammomo/ModelPort`](https://github.com/tiammomo/ModelPort)）。
+> 在线配套分屏源码精读与 8 章架构契约实训：[https://cs.playoffer.cn/projects/modelport](https://cs.playoffer.cn/projects/modelport) · Stage 3 教学扩展脚手架与 18 项零依赖验收测试请见 [`teach/README.md`](teach/README.md)。
+
 # ModelPort
 
 [![CI](https://github.com/tiammomo/ModelPort/actions/workflows/ci.yml/badge.svg)](https://github.com/tiammomo/ModelPort/actions/workflows/ci.yml)
@@ -60,6 +65,23 @@ scripts/smoke-test.sh
 合成数据，可能消耗 Provider 额度。普通 `smoke-test.sh` 不调用上游。完整调用
 结果以请求日志为准，管理员可从日志直接打开实际路由与计费证据。Provider 密钥
 始终留在服务端。
+
+## 核心源码地图与 Stage 3 教学实训伴侣
+
+| 架构层次 | Rust 生产源码 | Stage 3 零依赖契约实验室 |
+| --- | --- | --- |
+| 多协议 IR 与严格保真 | [`src/exchange.rs`](src/exchange.rs)、[`src/fidelity.rs`](src/fidelity.rs)、[`src/tool_use.rs`](src/tool_use.rs) | [`teach/reference/src/contracts.py`](teach/reference/src/contracts.py) |
+| 身份、外发边界与配额治理 | [`src/policy.rs`](src/policy.rs)、[`src/governance.rs`](src/governance.rs) | [`teach/reference/src/modelport_bridge.py`](teach/reference/src/modelport_bridge.py)、[`teach/reference/src/rate_limiter.py`](teach/reference/src/rate_limiter.py) |
+| 智能路由、前缀亲和与熔断 | [`src/smart_router.rs`](src/smart_router.rs)、[`src/provider_status.rs`](src/provider_status.rs) | [`teach/reference/src/prefix_router.py`](teach/reference/src/prefix_router.py)、[`teach/reference/src/resilience_router.py`](teach/reference/src/resilience_router.py) |
+| SSE 生命周期、计费证据与排空 | [`src/stream_lifecycle.rs`](src/stream_lifecycle.rs)、[`src/pricing.rs`](src/pricing.rs)、[`src/finalization.rs`](src/finalization.rs) | [`teach/reference/src/stream_billing.py`](teach/reference/src/stream_billing.py) |
+| 可观测指标、影子对比与灰度门禁 | [`src/metrics.rs`](src/metrics.rs)、[`migrations/0007_smart_routing_decisions.sql`](migrations/0007_smart_routing_decisions.sql) | [`teach/reference/src/observability_eval.py`](teach/reference/src/observability_eval.py) |
+
+无需安装 Rust 或 Docker，本地直接运行 18 项零依赖架构契约测试与 Schema 2.0 验收：
+
+```bash
+python3 -m pytest teach/tests/test_modelport.py -v
+python3 teach/reference/verify.py
+```
 
 ## 文档
 

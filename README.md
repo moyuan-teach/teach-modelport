@@ -1,3 +1,8 @@
+> **Moyuan Teach Official Public Teaching Repository (Stage 3 Flagship Project)**
+>
+> Maintained under [`moyuan-teach/teach-modelport`](https://github.com/moyuan-teach/teach-modelport) (synced from upstream [`tiammomo/ModelPort`](https://github.com/tiammomo/ModelPort)).
+> Interactive split-screen source walkthrough & 8-chapter architecture labs: [https://cs.playoffer.cn/projects/modelport](https://cs.playoffer.cn/projects/modelport) · See [`teach/README.md`](teach/README.md) for the Stage 3 teaching companion and 18 zero-dependency contract tests.
+
 # ModelPort
 
 [![CI](https://github.com/tiammomo/ModelPort/actions/workflows/ci.yml/badge.svg)](https://github.com/tiammomo/ModelPort/actions/workflows/ci.yml)
@@ -68,6 +73,23 @@ uses explicitly classified synthetic data and may consume Provider quota.
 Ordinary `smoke-test.sh` does not call an upstream. Use request logs to confirm a
 complete call; administrators can open the exact routing and billing evidence
 from a log. Provider keys remain on the server.
+
+## Core Architecture Map & Stage 3 Teaching Companion
+
+| Layer | Rust Production Source | Stage 3 Python Contract Lab |
+| --- | --- | --- |
+| Protocol IR & Strict Fidelity | [`src/exchange.rs`](src/exchange.rs), [`src/fidelity.rs`](src/fidelity.rs), [`src/tool_use.rs`](src/tool_use.rs) | [`teach/reference/src/contracts.py`](teach/reference/src/contracts.py) |
+| Identity, Egress & Quotas | [`src/policy.rs`](src/policy.rs), [`src/governance.rs`](src/governance.rs) | [`teach/reference/src/modelport_bridge.py`](teach/reference/src/modelport_bridge.py), [`teach/reference/src/rate_limiter.py`](teach/reference/src/rate_limiter.py) |
+| Smart Routing & Failover | [`src/smart_router.rs`](src/smart_router.rs), [`src/provider_status.rs`](src/provider_status.rs) | [`teach/reference/src/prefix_router.py`](teach/reference/src/prefix_router.py), [`teach/reference/src/resilience_router.py`](teach/reference/src/resilience_router.py) |
+| Streaming, Pricing & Drain | [`src/stream_lifecycle.rs`](src/stream_lifecycle.rs), [`src/pricing.rs`](src/pricing.rs), [`src/finalization.rs`](src/finalization.rs) | [`teach/reference/src/stream_billing.py`](teach/reference/src/stream_billing.py) |
+| Observability & Shadow Ledger | [`src/metrics.rs`](src/metrics.rs), [`migrations/0007_smart_routing_decisions.sql`](migrations/0007_smart_routing_decisions.sql) | [`teach/reference/src/observability_eval.py`](teach/reference/src/observability_eval.py) |
+
+Run all 18 zero-dependency Stage 3 architecture contract checks locally (Python 3.9+, no Docker or Rust required):
+
+```bash
+python3 -m pytest teach/tests/test_modelport.py -v
+python3 teach/reference/verify.py
+```
 
 ## Documentation
 

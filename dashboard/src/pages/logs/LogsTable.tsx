@@ -28,6 +28,7 @@ import {
   reconciliationStatusLabel,
   rowTone,
   shortId,
+  toolOutcomeLabel,
   trafficClassLabel,
 } from './log-utils'
 
@@ -206,7 +207,15 @@ function RequestModeBadge({ log }: { log: RequestLog }) {
         ? <Badge variant="outline" className="border-lime-200 bg-lime-50 text-lime-700 dark:border-lime-900 dark:bg-lime-950/40 dark:text-lime-300">消费</Badge>
         : <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">异常</Badge>}
       {log.stream === 'stream' && <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300">流式</Badge>}
-      {log.toolUseRequested && <Badge variant="outline" title={log.toolOutcome || 'unknown'} className="border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-300">Tool Use · {log.toolOutcome || 'unknown'}</Badge>}
+      {log.toolUseRequested && (
+        <Badge
+          variant="outline"
+          title={`Tool Use · ${toolOutcomeLabel(log.toolOutcome)}`}
+          className="border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-300"
+        >
+          Tool Use · {toolOutcomeLabel(log.toolOutcome)}
+        </Badge>
+      )}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAppStore, useAuthStore } from '@/stores'
 import { navGroupsForRole } from '@/lib/constants'
 import { api } from '@/lib/api-client'
+import { isMockMode } from '@/lib/mock-mode'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import {
@@ -56,11 +57,18 @@ export function Sidebar({ onNavigate, mobile = false }: SidebarProps) {
   const { data: liveness, isError: livenessError } = useQuery({
     queryKey: ['gateway-liveness'],
     queryFn: () => api.get<{ status: string }>('/livez'),
+    enabled: !isMockMode,
     refetchInterval: 30_000,
     staleTime: 10_000,
     retry: 1,
   })
-  const processStatus = gatewayProcessStatus(liveness?.status, livenessError)
+  const processStatus = isMockMode
+    ? {
+        kind: 'online' as const,
+        label: '演示模式 · Mock',
+        title: '当前运行于前端演示模式（VITE_MODELPORT_MOCK=1），未连接真实网关进程',
+      }
+    : gatewayProcessStatus(liveness?.status, livenessError)
 
   return (
     <TooltipProvider delayDuration={0}>

@@ -693,6 +693,21 @@ function PersonalDashboard({
   )
 }
 
+function renderStepDetail(detail: string) {
+  const scopeToken = 'org_local/prj_default/env_default'
+  if (!detail.includes(scopeToken)) return detail
+  const [before, after] = detail.split(scopeToken)
+  return (
+    <>
+      {before}
+      <code className="my-0.5 inline-block max-w-full break-all rounded border border-border/75 bg-muted/60 px-1 py-0.5 font-mono text-[10px] tracking-tight text-foreground/90">
+        {scopeToken}
+      </code>
+      {after}
+    </>
+  )
+}
+
 function OnboardingChecklist({ state }: { state: OnboardingState }) {
   const steps = setupJourneySteps(state)
   return (
@@ -730,7 +745,7 @@ function OnboardingChecklist({ state }: { state: OnboardingState }) {
               : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">{index + 1}. {step.title}</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{step.detail}</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{renderStepDetail(step.detail)}</p>
             </div>
             <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </Link>

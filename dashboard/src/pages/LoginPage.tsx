@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores'
+import { isMockMode } from '@/lib/mock-mode'
 import { authService, type AuthMethods } from '@/services/auth.service'
 import {
   authCapabilityErrorMessage,
@@ -150,7 +151,7 @@ export function LoginPage() {
             decoding="async"
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(255,252,246,0.66)_0%,rgba(255,252,246,0.32)_42%,transparent_63%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(255,252,246,0.82)_0%,rgba(255,252,246,0.52)_34%,rgba(255,252,246,0.08)_52%,transparent_68%)]" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#fbf8f1]/90 to-transparent" />
 
           <div className="relative flex min-h-[730px] flex-col p-10 xl:p-12">
@@ -164,18 +165,18 @@ export function LoginPage() {
                   <p className="text-sm text-slate-600">Self-hosted AI Gateway</p>
                 </div>
               </div>
-              <div className="rounded-full border border-teal-700/15 bg-white/65 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-800 backdrop-blur-md">
+              <div className="rounded-full border border-teal-700/15 bg-white/75 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-800 backdrop-blur-md">
                 control plane
               </div>
             </header>
 
-            <section className="mt-11 max-w-[390px]">
+            <section className="mt-11 max-w-[272px] xl:max-w-[290px]">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal-700">Route · Govern · Observe</p>
               <h2 className="mt-3 text-3xl font-semibold leading-[1.18] tracking-[-0.035em] text-slate-950 xl:text-[2.15rem]">
                 模型自由接入，<br />
                 <span className="bg-gradient-to-r from-teal-700 via-cyan-700 to-indigo-600 bg-clip-text text-transparent">治理始终统一。</span>
               </h2>
-              <p className="mt-4 max-w-[340px] text-sm leading-6 text-slate-600">
+              <p className="mt-4 max-w-[258px] text-sm leading-6 text-slate-600">
                 在同一条安全边界内连接客户端、策略与 Provider，让每一次模型调用可控、可查、可结算。
               </p>
             </section>
@@ -346,6 +347,22 @@ export function LoginPage() {
                     {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                     {loading ? '正在登录…' : '登录'}
                   </Button>
+                  {isMockMode && (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-teal-200/80 bg-teal-50/70 px-3 py-2 text-xs text-teal-900">
+                      <span>演示模式：<code className="font-mono font-semibold">admin / admin</code></span>
+                      <button
+                        type="button"
+                        className="shrink-0 rounded-md border border-teal-300 bg-white px-2 py-0.5 text-[11px] font-medium text-teal-800 transition-colors hover:bg-teal-50"
+                        onClick={() => {
+                          setUsername('admin')
+                          setPassword('admin')
+                          setError('')
+                        }}
+                      >
+                        一键填入
+                      </button>
+                    </div>
+                  )}
                   <div className="flex items-center gap-3 pt-4 text-xs text-slate-300">
                     <div className="h-px flex-1 bg-slate-200" />
                     <ShieldCheck className="h-4 w-4 text-slate-400/80" />

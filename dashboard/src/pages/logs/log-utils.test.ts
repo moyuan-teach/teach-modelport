@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import type { RequestLog } from '@/types'
 import {
   clampLogPage,
+  costFormula,
   logViewSearchParams,
   logViewStateFromSearchParams,
   mergeProviderOptions,
   timeRangeToDates,
+  toolOutcomeLabel,
 } from './log-utils'
 
 describe('log page helpers', () => {
@@ -96,5 +98,34 @@ describe('log page helpers', () => {
     }))
 
     expect(state).toEqual({ filters: {}, page: 1, pageSize: 50 })
+  })
+
+  it('formats costFormula without a trailing plus before equals', () => {
+    const formula = costFormula({
+      inputTokens: 3687,
+      cacheWriteTokens: 0,
+      cacheReadTokens: 2380,
+      outputTokens: 7190,
+      costEstimate: 0.058831,
+      modelPricing: {
+        inputPerMillion: 1.25,
+        cacheWritePerMillion: 1.25,
+        cacheReadPerMillion: 0.125,
+        outputPerMillion: 7.5,
+      },
+    } as RequestLog)
+
+    expect(formula).toBe(
+      '3,687 × $1.25/1M + 0 × $1.25/1M + 2,380 × $0.125/1M + 7,190 × $7.5/1M = $0.058831',
+    )
+    expect(formula).not.toContain('+ =')
+  })
+
+  it('maps raw tool outcomes into readable Chinese labels', () => {
+    expect(toolOutcomeLabel('unknown')).toBe('待确认')
+    expect(toolOutcomeLabel(undefined)).toBe('待确认')
+    expect(toolOutcomeLabel('success')).toBe('成功')
+    expect(toolOutcomeLabel('repaired')).toBe('已修复')
+    expect(toolOutcomeLabel('failed')).toBe('失败')
   })
 })

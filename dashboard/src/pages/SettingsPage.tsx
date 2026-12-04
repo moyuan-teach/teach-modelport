@@ -530,17 +530,46 @@ function SettingsOverview({
   const readiness = defaultProvider ? providerReadiness(defaultProvider, true) : null
   const ready = settings.setup?.ready ?? Boolean(defaultProvider && settings.auth.enabled)
   const activeProviders = providers.filter((provider) => provider.status === 'active').length
+  const endpointUrl = settings.runtime?.apiEndpoint || settings.server.bindAddress
+  const [copiedEndpoint, setCopiedEndpoint] = useState(false)
+
+  const handleCopyEndpoint = async () => {
+    if (!endpointUrl) return
+    const ok = await copyToClipboard(endpointUrl)
+    if (ok) {
+      setCopiedEndpoint(true)
+      window.setTimeout(() => setCopiedEndpoint(false), 1800)
+    }
+  }
 
   return (
     <Card className="border-primary/20">
-      <CardContent className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))_auto] xl:items-center">
+      <CardContent className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.75fr)_repeat(3,minmax(0,1fr))_auto] xl:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">运行状态</p>
             <Badge variant={ready ? 'success' : 'destructive'}>{ready ? '基础检查通过' : '需要处理'}</Badge>
           </div>
-          <p className="mt-2 truncate text-lg font-semibold">{settings.runtime?.apiEndpoint || settings.server.bindAddress}</p>
-          <p className="mt-1 text-xs text-muted-foreground">此页反映当前进程，不会直接改写 .env 或 config.toml。</p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <code
+              className="min-w-0 break-all rounded-md border border-border/70 bg-muted/40 px-2 py-1 font-mono text-xs font-semibold tracking-tight text-foreground"
+              title={endpointUrl}
+            >
+              {endpointUrl}
+            </code>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+              onClick={() => void handleCopyEndpoint()}
+              aria-label={copiedEndpoint ? '已复制端点地址' : '复制端点地址'}
+              title={copiedEndpoint ? '已复制' : '复制端点地址'}
+            >
+              {copiedEndpoint ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            </Button>
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">此页反映当前进程，不会直接改写 .env 或 config.toml。</p>
         </div>
         <OverviewFact label="默认 Provider" value={settings.gateway.defaultProvider || '未配置'} detail={readiness?.label || '未找到'} />
         <OverviewFact

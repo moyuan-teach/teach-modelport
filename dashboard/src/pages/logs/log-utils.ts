@@ -11,13 +11,22 @@ export function compactDetail(log: RequestLog): string {
 export function costFormula(log: RequestLog): string {
   const pricing = log.modelPricing
   if (!pricing) return '无计价明细'
-  return [
+  const terms = [
     `${formatInteger(log.inputTokens)} × $${pricing.inputPerMillion}/1M`,
     `${formatInteger(log.cacheWriteTokens || 0)} × $${pricing.cacheWritePerMillion}/1M`,
     `${formatInteger(log.cacheReadTokens || 0)} × $${pricing.cacheReadPerMillion}/1M`,
     `${formatInteger(log.outputTokens)} × $${pricing.outputPerMillion}/1M`,
-    `= ${formatMoney(log.costEstimate || 0, 6)}`,
-  ].join(' + ')
+  ]
+  return `${terms.join(' + ')} = ${formatMoney(log.costEstimate || 0, 6)}`
+}
+
+export function toolOutcomeLabel(value?: string): string {
+  if (!value || value === 'unknown') return '待确认'
+  if (value === 'success' || value === 'completed' || value === 'ok') return '成功'
+  if (value === 'repaired') return '已修复'
+  if (value === 'rejected' || value === 'blocked') return '已拦截'
+  if (value === 'failed' || value === 'error') return '失败'
+  return value
 }
 
 // ── Tone / style helpers ─────────────────────────────────────────

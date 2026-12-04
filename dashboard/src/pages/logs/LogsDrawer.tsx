@@ -715,7 +715,7 @@ export function LogsDrawer({
                   {log.status}
                 </Badge>
                 <Badge variant="outline" className="font-mono text-[11px]">
-                  Request {log.requestId ? shortId(log.requestId) : '未记录'}
+                  {log.requestId ? `请求 ${shortId(log.requestId)}` : '请求 ID 未记录'}
                 </Badge>
               </div>
               <div>

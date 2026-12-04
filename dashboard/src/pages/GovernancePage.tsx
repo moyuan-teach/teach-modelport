@@ -9,6 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
   useApplyGovernanceChange,
   useApproveGovernanceChange,
   useCreateGovernanceChange,
@@ -160,18 +167,22 @@ export function GovernancePage() {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="governance-action">变更类型</Label>
-              <select
-                id="governance-action"
-                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
+              <Select
                 value={action}
-                onChange={(event) => {
-                  const next = event.target.value
+                onValueChange={(next) => {
                   setAction(next as typeof action)
                   setPayloadText(formatTemplate(next))
                 }}
               >
-                {ACTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+                <SelectTrigger id="governance-action">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ACTIONS.map(([value, label]) => (
+                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             {action !== 'project_policy.upsert' && <div className="space-y-2">
               <Label htmlFor="governance-target">目标标识</Label>

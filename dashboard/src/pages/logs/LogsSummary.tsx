@@ -37,7 +37,7 @@ export function SummaryMetric({
           <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
         </div>
       </div>
-      <p className="mt-2 truncate text-xs text-muted-foreground sm:mt-3">{helper}</p>
+      <p className="mt-2 truncate text-xs text-muted-foreground sm:mt-3" title={helper}>{helper}</p>
     </div>
   )
 }
@@ -64,7 +64,7 @@ export function LogsSummaryGrid({
       <SummaryMetric
         label="可计费费用"
         value={formatMoney(summary?.totalBillableCost || 0, 4)}
-        helper={`${formatInteger(summary?.billableRequests || 0)} 已核算 · ${formatInteger(summary?.estimateOnlyRequests || 0)} 仅预估 · 预估 ${formatMoney(summary?.totalCostEstimate || 0, 4)}`}
+        helper={`${formatInteger(summary?.billableRequests || 0)} 已核算 · 预估 ${formatMoney(summary?.totalCostEstimate || 0, 4)}`}
         icon={BadgeDollarSign}
         tone="sky"
       />

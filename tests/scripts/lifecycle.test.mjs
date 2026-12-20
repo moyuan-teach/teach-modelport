@@ -40,10 +40,13 @@ function fixture(t) {
 async function nativeProcess(t, root) {
   const binary = join(root, 'target/release/model-port')
   mkdirSync(dirname(binary), { recursive: true })
-  copyFileSync('/bin/sleep', binary)
+  // A multi-call sleep binary can exit immediately when renamed to model-port.
+  // Bash waits on a pipe using a builtin, keeping the copied executable as the PID owner.
+  copyFileSync('/bin/bash', binary)
   chmodSync(binary, 0o755)
-  const child = spawn(binary, ['120'], { stdio: 'ignore' })
-  await once(child, 'spawn')
+  const child = spawn(binary, ['--noprofile', '--norc', '-c', 'printf ready; read -r -t 120 _'], {
+    stdio: ['pipe', 'pipe', 'inherit'],
+  })
   t.after(async () => {
     if (child.exitCode === null && child.signalCode === null) {
       const exited = once(child, 'exit')
@@ -51,6 +54,8 @@ async function nativeProcess(t, root) {
       await exited
     }
   })
+  const [ready] = await Promise.race([once(child.stdout, 'data'), once(child, 'exit')])
+  assert.equal(String(ready), 'ready', 'fixture must be running before exercising lifecycle commands')
   return { child, binary }
 }
 

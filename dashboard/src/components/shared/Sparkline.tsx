@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { cn } from '@/lib/utils'
 
 interface SparklineProps {
@@ -9,7 +10,8 @@ interface SparklineProps {
 }
 
 export function Sparkline({ data, width = 80, height = 24, color, className }: SparklineProps) {
-  if (!data.length) return null
+  const gradient = useId()
+  if (data.length < 2) return null
 
   const min = Math.min(...data)
   const max = Math.max(...data)
@@ -27,18 +29,19 @@ export function Sparkline({ data, width = 80, height = 24, color, className }: S
 
   return (
     <svg
+      aria-hidden
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       className={cn('overflow-visible', className)}
     >
       <defs>
-        <linearGradient id={`sparkline-grad-${height}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color || 'var(--primary)'} stopOpacity={0.3} />
           <stop offset="100%" stopColor={color || 'var(--primary)'} stopOpacity={0} />
         </linearGradient>
       </defs>
-      <path d={areaD} fill={`url(#sparkline-grad-${height})`} />
+      <path d={areaD} fill={`url(#${gradient})`} />
       <path
         d={pathD}
         fill="none"

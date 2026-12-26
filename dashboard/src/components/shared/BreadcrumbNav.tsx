@@ -19,15 +19,15 @@ export function BreadcrumbNav() {
   })
 
   return (
-    <nav className="flex items-center gap-1 text-sm text-muted-foreground">
-      <Link to="/dashboard" className="flex items-center gap-1 hover:text-foreground transition-colors">
+    <nav aria-label="当前位置" className="flex items-center gap-1 text-sm text-muted-foreground">
+      <Link to="/dashboard" aria-label="返回仪表盘" className="hidden sm:flex items-center gap-1 hover:text-foreground transition-colors">
         <Home className="h-3.5 w-3.5" />
       </Link>
       {items.map((item) => (
-        <span key={item.path} className="flex items-center gap-1">
-          <ChevronRight className="h-3.5 w-3.5" />
+        <span key={item.path} className="flex min-w-0 items-center gap-1">
+          <ChevronRight className="hidden h-3.5 w-3.5 sm:block" />
           {item.isLast ? (
-            <span className="font-medium text-foreground">{item.label}</span>
+            <span aria-current="page" className="truncate font-semibold text-foreground">{item.label}</span>
           ) : (
             <Link to={item.path} className="hover:text-foreground transition-colors">
               {item.label}

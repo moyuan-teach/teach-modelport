@@ -9,11 +9,11 @@ export function SectionNavigation() {
   const group = navGroupsForRole(role).find((candidate) => candidate.items.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`)))
   if (!group || group.items.length < 2) return null
   return (
-    <nav aria-label={`${group.label}页面`} className="mb-5 flex gap-2 overflow-x-auto border-b pb-3">
+    <nav aria-label={`${group.label}页面`} className="mb-5 flex flex-wrap gap-x-1 border-b sm:gap-x-4">
       {group.items.map((item) => (
         <NavLink key={item.path} to={item.path} className={({ isActive }) => cn(
-          'shrink-0 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-          isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+          '-mb-px shrink-0 border-b-2 px-1.5 py-2.5 text-sm transition-colors sm:px-3',
+          isActive ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground',
         )}>{item.label}</NavLink>
       ))}
     </nav>

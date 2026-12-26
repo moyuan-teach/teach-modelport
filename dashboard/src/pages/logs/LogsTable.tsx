@@ -155,7 +155,7 @@ function TokensCell({ log }: { log: RequestLog }) {
 
   return (
     <div className="mx-auto w-[128px] space-y-1.5 py-0.5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-1">
         <TokenValue icon={ArrowDown} value={log.inputTokens} className="text-emerald-600" title="输入 Tokens" />
         <TokenValue icon={ArrowUp} value={log.outputTokens} className="text-violet-500" title="输出 Tokens" />
       </div>
@@ -232,9 +232,9 @@ function TokenValue({
   title: string
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5" title={title}>
+    <div className="flex min-w-0 items-center gap-1" title={title}>
       <Icon className={cn('h-4 w-4 shrink-0', className)} />
-      <span className="font-mono text-sm font-medium text-foreground">{formatInteger(value)}</span>
+      <span className="truncate font-mono text-[13px] font-medium text-foreground" title={formatInteger(value)}>{formatInteger(value)}</span>
     </div>
   )
 }

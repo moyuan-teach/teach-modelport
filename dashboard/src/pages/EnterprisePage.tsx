@@ -390,8 +390,8 @@ function BudgetRail({
   const finite = account?.limitMicrounits != null
   return (
     <section aria-label="预算控制" className="border-y">
-      <div className="grid lg:grid-cols-[minmax(230px,1.3fr)_repeat(4,minmax(120px,0.7fr))_auto] lg:divide-x">
-        <div className="flex min-w-0 items-center gap-3 px-4 py-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-[minmax(230px,1.3fr)_repeat(4,minmax(120px,0.7fr))_auto] xl:divide-x">
+        <div className="col-span-full flex min-w-0 items-center gap-3 px-4 py-4 xl:col-span-1">
           <CircleDollarSign className="h-5 w-5 shrink-0 text-primary" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -407,7 +407,7 @@ function BudgetRail({
         <BudgetMetric label="已预留" value={loading ? undefined : formatMoney(account?.reservedMicrounits ?? 0)} tone={(account?.reservedMicrounits ?? 0) > 0 ? 'text-blue-600 dark:text-blue-400' : undefined} />
         <BudgetMetric label="已结算" value={loading ? undefined : formatMoney(account?.settledMicrounits ?? 0)} />
         <BudgetMetric label="可用" value={loading ? undefined : finite ? formatMoney(account.availableMicrounits ?? 0) : '不限额'} tone={(account?.availableMicrounits ?? 0) < 0 ? 'text-rose-600 dark:text-rose-400' : undefined} />
-        <div className="flex items-center justify-between gap-3 border-t px-4 py-3 lg:border-t-0">
+        <div className="col-span-full flex items-center justify-between gap-3 border-t px-4 py-3 xl:col-span-1 xl:border-t-0">
           <div className="w-24">
             <div className="mb-1.5 flex justify-between text-[10px] text-muted-foreground"><span>占用</span><span>{finite ? `${percent.toFixed(1)}%` : '∞'}</span></div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn('h-full rounded-full', percent >= 90 ? 'bg-rose-500' : percent >= 70 ? 'bg-amber-500' : 'bg-primary')} style={{ width: finite ? `${percent}%` : '0%' }} /></div>
@@ -424,7 +424,7 @@ function BudgetRail({
 
 function BudgetMetric({ label, value, tone }: { label: string; value?: string; tone?: string }) {
   return (
-    <div className="border-t px-4 py-3 lg:border-t-0">
+    <div className="border-t px-4 py-3 wrap-anywhere xl:border-t-0">
       <p className="text-[11px] text-muted-foreground">{label}</p>
       {value === undefined ? <Skeleton className="mt-2 h-5 w-20" /> : <p className={cn('mt-1 font-mono text-sm font-semibold', tone)}>{value}</p>}
     </div>
@@ -579,7 +579,7 @@ function FilterSelect({
 }) {
   return (
     <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className="h-9 min-w-36" aria-label={label}><SelectValue /></SelectTrigger>
+      <SelectTrigger className="h-9 xl:min-w-36" aria-label={label}><SelectValue /></SelectTrigger>
       <SelectContent>
         {options.map(([option, optionLabel]) => <SelectItem key={option} value={option}>{optionLabel}</SelectItem>)}
       </SelectContent>

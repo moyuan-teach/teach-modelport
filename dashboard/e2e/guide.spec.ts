@@ -35,6 +35,31 @@ test('opens the user guide through the five-entry task navigation', async ({ pag
   await expect(page.getByText('管理员：首次接入顺序')).toBeVisible()
 })
 
+test('keeps the mobile guide and its code samples inside the reading area', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await login(page, requireE2EEnv())
+  const menu = page.getByRole('button', { name: '打开导航菜单' })
+  const drawer = page.getByRole('dialog', { name: '导航菜单' })
+  await expect(drawer).toHaveCount(0)
+  await menu.click()
+  await expect(drawer).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+
+  await menu.click()
+  await drawer.getByRole('button', { name: '展开模型接入页面' }).click()
+  await drawer.getByRole('link', { name: '用户使用说明' }).click()
+  await expect(drawer).toHaveCount(0)
+  const main = page.getByRole('main')
+  await main.getByRole('link', { name: /选择客户端协议/ }).click()
+  await expect(page.locator('#client-setup')).toBeInViewport()
+  await expect(main.locator('pre code')).toHaveCount(3)
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 740 })
+    await expect.poll(() => main.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  }
+})
+
 test('checks the selected key and disables copying when a refresh fails', async ({ page }) => {
   await login(page, requireE2EEnv())
   const users = await (await page.request.get('/admin/users')).json() as Array<{ id: string; username: string }>

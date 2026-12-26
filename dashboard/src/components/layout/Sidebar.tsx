@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAppStore, useAuthStore } from '@/stores'
 import { navGroupsForRole } from '@/lib/constants'
@@ -17,6 +18,7 @@ import {
   BookOpen,
   Scale,
   Siren,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Zap,
@@ -53,6 +55,7 @@ export function Sidebar({ onNavigate, mobile = false }: SidebarProps) {
   const role = useAuthStore((s) => s.currentUser?.role)
   const location = useLocation()
   const isCollapsed = mobile ? false : collapsed
+  const [expanded, setExpanded] = useState<string | null>(null)
   const navItems = navGroupsForRole(role)
   const { data: liveness, isError: livenessError } = useQuery({
     queryKey: ['gateway-liveness'],
@@ -75,12 +78,12 @@ export function Sidebar({ onNavigate, mobile = false }: SidebarProps) {
       <aside
         aria-label="主导航"
         className={cn(
-          'flex h-screen flex-col border-r border-sidebar-border/75 bg-sidebar/92 backdrop-blur-xl text-sidebar-foreground transition-all duration-200',
-          isCollapsed ? 'w-14' : mobile ? 'w-64' : 'w-56',
+          'flex h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200',
+          isCollapsed ? 'w-16' : mobile ? 'w-[min(19rem,88vw)]' : 'w-52 xl:w-56 2xl:w-60',
         )}
       >
         {/* Logo */}
-        <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border/70 px-3">
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-4">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/60 bg-primary text-primary-foreground shadow-[0_4px_12px_oklch(0.35_0.08_185/0.14)]">
             <Zap className="h-4 w-4" />
           </div>
@@ -88,7 +91,7 @@ export function Sidebar({ onNavigate, mobile = false }: SidebarProps) {
             <div className="min-w-0">
               <span className="block text-lg font-bold leading-5 tracking-tight">ModelPort</span>
               <span
-                className="block text-[9px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45"
+                className="block mt-1 text-[11px] tracking-wide text-muted-foreground"
                 title="v0.1.x Small-Team Beta：单实例、自托管，不承诺高可用或公网多租户"
               >
                 Beta · 单实例
@@ -96,31 +99,35 @@ export function Sidebar({ onNavigate, mobile = false }: SidebarProps) {
             </div>
           )}
           {mobile && (
-            <Button variant="ghost" size="icon" onClick={onNavigate} className="ml-auto h-8 w-8" aria-label="关闭导航菜单">
+            <Button variant="ghost" size="icon" onClick={onNavigate} className="ml-auto size-10" aria-label="关闭导航菜单">
               <X className="h-4 w-4" />
             </Button>
           )}
         </div>
 
         {/* Navigation */}
-        <ScrollArea className="flex-1 py-3">
-          <nav className="flex flex-col gap-3 px-2">
+        <ScrollArea className="min-h-0 flex-1 py-4">
+          <nav className="flex flex-col gap-1.5 px-2.5">
             {navItems.map((group) => {
               const Icon = iconMap[group.icon]
               const isActive = group.items.some((item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`))
+              const hasPages = !isCollapsed && group.items.length > 1
+              const isExpanded = expanded === group.path
               const link = (
                 <Link
                   key={group.path}
                   to={group.path}
                   onClick={onNavigate}
-                  aria-current={isActive ? 'page' : undefined}
+                  aria-current={isActive ? isExpanded ? 'true' : 'page' : undefined}
                   aria-label={group.label}
                   className={cn(
-                    'group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
-                    isActive ? 'bg-sidebar-accent/85 text-sidebar-primary' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground',
+                    'flex min-h-11 flex-1 items-center gap-3 rounded-lg px-3 text-sm transition-colors',
+                    isCollapsed && 'justify-center',
+                    hasPages && 'pr-11',
+                    isActive ? 'bg-sidebar-accent font-semibold text-sidebar-primary' : 'font-medium text-sidebar-foreground/85 hover:bg-sidebar-accent/60',
                   )}
                 >
-                  {Icon && <Icon className="h-4 w-4 shrink-0" />}
+                  {Icon && <Icon className="size-[18px] shrink-0" />}
                   {!isCollapsed && <span>{group.label}</span>}
                 </Link>
               )
@@ -129,7 +136,39 @@ export function Sidebar({ onNavigate, mobile = false }: SidebarProps) {
                   <TooltipTrigger asChild>{link}</TooltipTrigger>
                   <TooltipContent side="right" sideOffset={8}>{group.label}</TooltipContent>
                 </Tooltip>
-              ) : link
+              ) : (
+                <div key={group.path}>
+                  <div className="relative">
+                    {link}
+                    {hasPages && (
+                      <button
+                        type="button"
+                        aria-label={`${isExpanded ? '收起' : '展开'}${group.label}页面`}
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpanded(isExpanded ? null : group.path)}
+                        className="absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                      >
+                        <ChevronDown className={cn('size-4 transition-transform', isExpanded && 'rotate-180')} />
+                      </button>
+                    )}
+                  </div>
+                  {hasPages && isExpanded && (
+                    <div className="ml-5 mt-1 border-l border-sidebar-border pl-3">
+                      {group.items.map((item) => (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          onClick={onNavigate}
+                          aria-current={location.pathname === item.path ? 'page' : undefined}
+                          className="flex min-h-10 items-center rounded-md px-2 text-sm text-muted-foreground hover:bg-sidebar-accent aria-[current]:font-semibold aria-[current]:text-sidebar-primary"
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
             })}
           </nav>
         </ScrollArea>
@@ -137,7 +176,7 @@ export function Sidebar({ onNavigate, mobile = false }: SidebarProps) {
         <Separator className="opacity-50" />
 
         {/* Status indicator + collapse toggle */}
-        <div className="flex items-center justify-between p-2">
+        <div className="flex shrink-0 items-center justify-between p-3">
           {!isCollapsed && (
             <div className="flex min-w-0 items-center gap-2 px-1 text-xs text-muted-foreground" title={processStatus.title}>
               <span className={cn('h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_currentColor]', processStatus.kind === 'online' ? 'bg-emerald-500 text-emerald-500/10' : processStatus.kind === 'error' ? 'bg-rose-500 text-rose-500/10' : 'bg-amber-500 text-amber-500/10')} />
@@ -145,7 +184,7 @@ export function Sidebar({ onNavigate, mobile = false }: SidebarProps) {
             </div>
           )}
           {!mobile && (
-            <Button variant="ghost" size="icon" onClick={toggle} className="h-8 w-8 shrink-0" aria-label={isCollapsed ? '展开侧栏' : '收起侧栏'}>
+            <Button variant="ghost" size="icon" onClick={toggle} className="size-10 shrink-0" aria-label={isCollapsed ? '展开侧栏' : '收起侧栏'}>
               {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
             </Button>
           )}

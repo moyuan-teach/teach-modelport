@@ -118,47 +118,49 @@ function RangeSelector({
   error?: string | null
 }) {
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="仪表盘数据范围">
-      {TREND_RANGES.map((option) => (
-        <Button
-          key={option.value}
-          type="button"
-          size="sm"
-          variant={value === option.value ? 'default' : 'outline'}
-          aria-pressed={value === option.value}
-          className={cn(
-            'h-8 rounded-lg text-xs',
-            value === option.value && 'shadow-sm',
-          )}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </Button>
-      ))}
-      {value === 'custom' && (
-        <div className="flex w-full flex-col gap-2 pt-1 sm:ml-1 sm:w-auto sm:flex-row sm:items-center sm:pt-0">
-          <Input
-            aria-label="开始时间"
-            type="datetime-local"
-            value={customFrom}
-            onChange={(e) => onCustomFromChange(e.target.value)}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'dashboard-custom-range-error' : undefined}
-            className="h-8 w-full text-xs sm:w-[160px]"
-          />
-          <span className="hidden text-xs text-muted-foreground sm:inline">至</span>
-          <Input
-            aria-label="结束时间"
-            type="datetime-local"
-            value={customTo}
-            onChange={(e) => onCustomToChange(e.target.value)}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'dashboard-custom-range-error' : undefined}
-            className="h-8 w-full text-xs sm:w-[160px]"
-          />
+        <div className="grid w-full grid-cols-4 gap-1 rounded-xl border bg-card p-1 sm:w-auto">
+          {TREND_RANGES.map((option) => (
+            <Button
+              key={option.value}
+              type="button"
+              size="sm"
+              variant={value === option.value ? 'default' : 'ghost'}
+              aria-pressed={value === option.value}
+              className={cn(
+                'h-9 rounded-lg px-2 text-[13px] sm:px-4',
+                value === option.value && 'shadow-sm',
+              )}
+              onClick={() => onChange(option.value)}
+            >
+              {option.label}
+            </Button>
+          ))}
         </div>
-      )}
+        {value === 'custom' && (
+          <div className="flex w-full flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:pt-0">
+            <Input
+              aria-label="开始时间"
+              type="datetime-local"
+              value={customFrom}
+              onChange={(e) => onCustomFromChange(e.target.value)}
+              aria-invalid={!!error}
+              aria-describedby={error ? 'dashboard-custom-range-error' : undefined}
+              className="h-8 w-full text-xs sm:w-[190px]"
+            />
+            <span className="hidden text-xs text-muted-foreground sm:inline">至</span>
+            <Input
+              aria-label="结束时间"
+              type="datetime-local"
+              value={customTo}
+              onChange={(e) => onCustomToChange(e.target.value)}
+              aria-invalid={!!error}
+              aria-describedby={error ? 'dashboard-custom-range-error' : undefined}
+              className="h-8 w-full text-xs sm:w-[190px]"
+            />
+          </div>
+        )}
       </div>
       {error && <p id="dashboard-custom-range-error" role="alert" className="max-w-lg text-xs text-destructive">{error}</p>}
     </div>
@@ -700,7 +702,7 @@ function renderStepDetail(detail: string) {
   return (
     <>
       {before}
-      <code className="my-0.5 inline-block max-w-full break-all rounded border border-border/75 bg-muted/60 px-1 py-0.5 font-mono text-[10px] tracking-tight text-foreground/90">
+      <code className="wrap-anywhere rounded bg-muted/60 px-1 py-0.5 font-mono text-xs text-foreground">
         {scopeToken}
       </code>
       {after}
@@ -710,35 +712,43 @@ function renderStepDetail(detail: string) {
 
 function OnboardingChecklist({ state }: { state: OnboardingState }) {
   const steps = setupJourneySteps(state)
+  const [expanded, setExpanded] = useState(true)
+  const done = steps.filter((step) => step.complete).length
+  const percent = Math.round(done / steps.length * 100)
   return (
     <Card className="overflow-hidden border-primary/30 bg-primary/[0.025]">
       <CardHeader className="border-b pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="text-base">完成首次受治理请求</CardTitle>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              清单由当前运行状态自动判断；保存配置不等于凭证已解析或连接已验证。
+            <p className="mt-1 text-sm text-muted-foreground">
+              已完成 {done} / {steps.length} 步。保存配置后，还需检查凭证和连接状态。
             </p>
           </div>
-          <Button asChild size="sm"><Link to={nextSetupPath(state)}>继续接入</Link></Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" aria-expanded={expanded} aria-controls="setup-steps" onClick={() => setExpanded(!expanded)}>
+              {expanded ? '收起步骤' : '展开步骤'}
+            </Button>
+            <Button asChild size="sm"><Link to={nextSetupPath(state)}>继续接入</Link></Button>
+          </div>
         </div>
         <div
-          className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
+          className="mt-3 h-1.5 overflow-hidden rounded-full bg-primary/10"
           role="progressbar"
           aria-label="接入进度"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(steps.filter((step) => step.complete).length / steps.length * 100)}
+          aria-valuenow={percent}
         >
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${steps.filter((step) => step.complete).length / steps.length * 100}%` }} />
+          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
         </div>
       </CardHeader>
-      <CardContent className="grid gap-px bg-border p-0 sm:grid-cols-2 xl:grid-cols-4">
+      <CardContent id="setup-steps" hidden={!expanded} className="grid gap-px bg-border p-0 sm:grid-cols-2 xl:grid-cols-4">
         {steps.map((step, index) => (
           <Link
             key={step.id}
             to={`${step.to}?setup=1`}
-            className="group flex min-w-0 items-start gap-3 bg-card px-4 py-4 transition-colors hover:bg-muted/35"
+            className="group flex min-w-0 items-start gap-2 bg-card p-3 transition-colors hover:bg-accent sm:p-4"
           >
             {step.complete
               ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -757,10 +767,10 @@ function OnboardingChecklist({ state }: { state: OnboardingState }) {
 
 function OperationalStat({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="min-w-0 px-4 py-3 sm:px-5 sm:py-4">
+    <div className="min-w-0 bg-card px-3 py-3 sm:px-5 sm:py-4">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate font-mono text-lg font-semibold" title={value}>{value}</p>
-      <p className="mt-1 truncate text-xs text-muted-foreground" title={detail}>{detail}</p>
+      <p className="mt-1 wrap-anywhere font-mono text-base font-semibold sm:text-lg" title={value}>{value}</p>
+      <p className="mt-1 wrap-anywhere text-xs text-muted-foreground" title={detail}>{detail}</p>
     </div>
   )
 }
@@ -963,8 +973,8 @@ export function DashboardPage() {
       {/* ---------------------------------------------------------------- */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">仪表盘</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight">仪表盘</h1>
+          <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
             先判断网关是否可用，再定位异常、成本与路由变化。
           </p>
           <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
@@ -999,14 +1009,10 @@ export function DashboardPage() {
         </div>
       )}
 
-      {currentUser?.role === 'admin' && onboarding && !onboarding.complete && (
-        <OnboardingChecklist state={onboarding} />
-      )}
-
       {/* ---------------------------------------------------------------- */}
       {/* Metric Cards                                                     */}
       {/* ---------------------------------------------------------------- */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <MetricCard
           title={`${rangeName}请求`}
           value={formatNumber(summary.totalRequests)}
@@ -1028,20 +1034,22 @@ export function DashboardPage() {
           title={`${rangeName}估算费用`}
           value={formatUsd(summaryCost, 4)}
           icon={WalletCards}
-          sparkline={sparklineRequests}
           description="运维估算，不等同于 Provider 账单"
         />
         <MetricCard
           title="进程平均延迟"
           value={formatLatency(stats.avgLatencyMs)}
           icon={Zap}
-          sparkline={sparklineRequests}
           description="进程累计，不受范围筛选影响"
         />
       </div>
 
-      <section aria-label="补充运行指标" className="overflow-hidden border-y bg-card">
-        <div className="grid grid-cols-2 divide-x divide-y lg:grid-cols-4 lg:divide-y-0">
+      {currentUser?.role === 'admin' && onboarding && !onboarding.complete && (
+        <OnboardingChecklist state={onboarding} />
+      )}
+
+      <section aria-label="补充运行指标" className="overflow-hidden rounded-xl border bg-card">
+        <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
           <OperationalStat label={`${rangeName} Token`} value={formatNumber(summaryTokens)} detail={summaryTokenDesc} />
           <OperationalStat label="范围吞吐" value={`${formatRate(summary?.rpm ?? 0)} RPM`} detail={`${formatRate(summary?.tpm ?? 0)} TPM`} />
           <OperationalStat label="客户端密钥" value={`${formatNumber(stats.apiKeysActive ?? 0)} / ${formatNumber(stats.apiKeysTotal ?? 0)}`} detail="启用 / 总数" />

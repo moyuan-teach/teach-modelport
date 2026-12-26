@@ -1,12 +1,11 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
 import { SectionNavigation } from './SectionNavigation'
 import { SetupJourney } from '@/features/dashboard/SetupJourney'
 import { CommandPalette } from '@/components/shared/CommandPalette'
-import { cn } from '@/lib/utils'
 import { Toaster } from 'sonner'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 1023px)').matches)
@@ -21,16 +20,12 @@ function useIsMobile() {
 
 export function AppLayout() {
   const isMobile = useIsMobile()
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const { pathname } = useLocation()
+  const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    if (!mobileOpen) return
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileOpen(false)
-    }
-    document.addEventListener('keydown', closeOnEscape)
-    return () => document.removeEventListener('keydown', closeOnEscape)
-  }, [mobileOpen])
+    main.current?.scrollTo({ top: 0, left: 0 })
+  }, [pathname])
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
@@ -40,44 +35,17 @@ export function AppLayout() {
       >
         跳到主要内容
       </a>
-      {/* Mobile backdrop */}
-      {isMobile && mobileOpen && (
-        <button
-          type="button"
-          aria-label="关闭导航菜单"
-          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] animate-fade-in"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
+      {!isMobile && <Sidebar />}
 
-      {/* Sidebar */}
-      {isMobile ? (
-        <div
-          id="mobile-navigation"
-          className={cn(
-            'fixed inset-y-0 left-0 z-50 transition-transform duration-300',
-            mobileOpen ? 'translate-x-0' : '-translate-x-full',
-          )}
-        >
-          <Sidebar mobile onNavigate={() => setMobileOpen(false)} />
-        </div>
-      ) : (
-        <Sidebar />
-      )}
-
-      {/* Main content */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <Header
-          onMenuClick={() => setMobileOpen(true)}
-          isMobile={isMobile}
-          mobileMenuOpen={mobileOpen}
-        />
+        <Header isMobile={isMobile} />
         <main
+          ref={main}
           id="main-content"
           tabIndex={-1}
-          className="flex-1 overflow-y-auto bg-muted/15 px-3 py-5 outline-none sm:px-4 md:py-6 lg:px-5 2xl:px-6"
+          className="flex-1 overflow-y-auto py-4 outline-none sm:py-6 lg:py-7"
         >
-          <div className="mx-auto w-full max-w-[1920px]">
+          <div className="workspace-frame pb-6">
             <SectionNavigation />
             <SetupJourney />
             <Outlet />

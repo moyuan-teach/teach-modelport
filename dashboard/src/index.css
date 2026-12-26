@@ -5,7 +5,7 @@
 :root {
   --font-ui: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-code: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --background: oklch(0.987 0.004 210);
+  --background: oklch(0.977 0.006 210);
   --foreground: oklch(0.205 0.018 232);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.205 0.018 232);
@@ -16,7 +16,7 @@
   --secondary: oklch(0.958 0.009 215);
   --secondary-foreground: oklch(0.29 0.025 225);
   --muted: oklch(0.963 0.007 215);
-  --muted-foreground: oklch(0.515 0.025 225);
+  --muted-foreground: oklch(0.474 0.027 225);
   --accent: oklch(0.948 0.018 190);
   --accent-foreground: oklch(0.31 0.055 190);
   --destructive: oklch(0.585 0.205 25);
@@ -30,7 +30,7 @@
   --chart-3: oklch(0.61 0.16 295);
   --chart-4: oklch(0.72 0.15 77);
   --chart-5: oklch(0.66 0.15 150);
-  --sidebar: oklch(0.977 0.007 215);
+  --sidebar: oklch(0.996 0.003 215);
   --sidebar-foreground: oklch(0.255 0.022 230);
   --sidebar-primary: oklch(0.515 0.116 185);
   --sidebar-primary-foreground: oklch(0.99 0.004 185);
@@ -58,7 +58,7 @@
   --secondary: oklch(0.245 0.018 225);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.24 0.017 225);
-  --muted-foreground: oklch(0.705 0.025 220);
+  --muted-foreground: oklch(0.75 0.025 220);
   --accent: oklch(0.255 0.034 190);
   --accent-foreground: oklch(0.925 0.025 185);
   --destructive: oklch(0.64 0.205 25);
@@ -88,6 +88,8 @@
 }
 
 @theme inline {
+  --text-xs--line-height: 1.55;
+  --text-sm--line-height: 1.55;
   --font-sans: var(--font-ui);
   --font-mono: var(--font-code);
   --color-background: var(--background);
@@ -138,7 +140,7 @@
   * {
     @apply border-border;
     scrollbar-width: thin;
-    scrollbar-color: var(--muted) transparent;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 40%, transparent) transparent;
   }
 
   ::-webkit-scrollbar {
@@ -194,6 +196,15 @@
 
   :focus-visible {
     scroll-margin: 1rem;
+  }
+}
+
+@layer components {
+  .workspace-frame {
+    width: 100%;
+    max-width: clamp(112rem, 87vw, 152rem);
+    margin-inline: auto;
+    padding-inline: clamp(0.875rem, 2.1vw, 3rem);
   }
 }
 

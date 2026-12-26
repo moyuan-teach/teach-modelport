@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RequestLog } from '@/types'
+import { logViewSearchParams, logViewStateFromSearchParams, reversedLogRange, timeRangeToDates } from '@/features/logs/log-view'
 import {
   clampLogPage,
   costFormula,
-  logViewSearchParams,
-  logViewStateFromSearchParams,
+  displayedLogCost,
   mergeProviderOptions,
-  timeRangeToDates,
   toolOutcomeLabel,
 } from './log-utils'
 
@@ -95,9 +94,25 @@ describe('log page helpers', () => {
       page: '-2',
       pageSize: '999',
       dateFrom: 'not-a-date',
+      dateTo: '99999999999999999999',
     }))
 
     expect(state).toEqual({ filters: {}, page: 1, pageSize: 50 })
+  })
+
+  it('rejects inverted ranges while allowing an inclusive minute and open bounds', () => {
+    const from = '2026-07-11T08:30'
+    expect(reversedLogRange({ dateFrom: from, dateTo: '2026-07-11T08:29' })).toBe(true)
+    expect(reversedLogRange({ dateFrom: from, dateTo: from })).toBe(false)
+    expect(reversedLogRange({ dateFrom: from })).toBe(false)
+    expect(reversedLogRange({ dateTo: from })).toBe(false)
+  })
+
+  it('uses the same billable amount on all layouts, preserving an explicit zero and missing evidence', () => {
+    expect(displayedLogCost({ billableCost: 0, costEstimate: 2 })).toBe('$0.000000')
+    expect(displayedLogCost({ billableCost: 0.00123, costEstimate: 2 })).toBe('$0.001230')
+    expect(displayedLogCost({ billableCost: null, costEstimate: 2 })).toBe('$2.000000')
+    expect(displayedLogCost({})).toBe('—')
   })
 
   it('formats costFormula without a trailing plus before equals', () => {

@@ -35,4 +35,21 @@ test.describe('dashboard', () => {
     ])
     await expect(page.getByText('Invalid Date')).toHaveCount(0)
   })
+
+  test('opens the selected provider’s business logs from UTC midnight', async ({ page }) => {
+    const panel = page.getByRole('region', { name: '上游渠道状态' })
+    const row = panel.getByRole('listitem').first()
+    const id = await row.locator('span.font-mono').innerText()
+    await panel.getByRole('searchbox').fill(id)
+    await row.getByRole('link', { name: /今日业务日志/ }).click()
+    await expect(page.getByRole('heading', { name: '请求日志' })).toBeVisible()
+    const params = new URL(page.url()).searchParams
+    expect(params.get('provider')).toBe(id)
+    expect(params.get('trafficClass')).toBe('business')
+    expect(params.has('dateFrom')).toBeTruthy()
+    expect(Number(params.get('dateFrom')) % 86_400_000).toBe(0)
+    await page.getByRole('button', { name: '移除业务流量' }).click()
+    await expect(page).not.toHaveURL(/trafficClass=/)
+    expect(new URL(page.url()).searchParams.get('provider')).toBe(id)
+  })
 })

@@ -3,10 +3,11 @@ import { logsService } from '@/services/logs.service'
 import { queryKeys } from './use-dashboard'
 import type { LogFilters } from '@/types'
 
-export function useLogs(filters?: LogFilters, page = 1, pageSize = 20) {
+export function useLogs(filters?: LogFilters, page = 1, pageSize = 20, enabled = true) {
   return useQuery({
     queryKey: queryKeys.logs({ ...filters, page, pageSize }),
     queryFn: () => logsService.getLogs(filters, page, pageSize),
+    enabled,
   })
 }
 

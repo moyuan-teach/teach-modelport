@@ -27,17 +27,17 @@ export function SummaryMetric({
   }
 
   return (
-    <div className="rounded-lg border bg-card p-3 shadow-sm sm:p-4">
-      <div className="flex items-start justify-between gap-3">
+    <div className="min-w-0 rounded-lg border bg-card p-3 shadow-sm sm:p-4">
+      <div className="relative">
         <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-1 truncate font-mono text-xl font-semibold tracking-tight sm:text-2xl">{value}</p>
+          <p className="pr-6 text-xs text-muted-foreground">{label}</p>
+          <p className="mt-2 wrap-anywhere font-mono text-lg font-semibold tracking-tight sm:text-xl">{value}</p>
         </div>
-        <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 sm:h-10 sm:w-10', tones[tone])}>
-          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+        <div className={cn('absolute -top-0.5 right-0 flex size-5 items-center justify-center rounded ring-1', tones[tone])}>
+          <Icon className="size-3.5" aria-hidden />
         </div>
       </div>
-      <p className="mt-2 truncate text-xs text-muted-foreground sm:mt-3" title={helper}>{helper}</p>
+      <p className="mt-2 wrap-anywhere text-xs text-muted-foreground" title={helper}>{helper}</p>
     </div>
   )
 }
@@ -60,7 +60,7 @@ export function LogsSummaryGrid({
   const firstByteLatencySampleCount = summary?.firstByteLatencySampleCount || 0
 
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       <SummaryMetric
         label="可计费费用"
         value={formatMoney(summary?.totalBillableCost || 0, 4)}
@@ -70,7 +70,7 @@ export function LogsSummaryGrid({
       />
       <SummaryMetric
         label="成功率"
-        value={formatPercent(successRate)}
+        value={totalRequests > 0 ? formatPercent(successRate) : '—'}
         helper={`${formatInteger(successRequests)} 成功 / ${formatInteger(totalRequests)} 总计`}
         icon={Activity}
         tone="emerald"

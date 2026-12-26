@@ -24,16 +24,15 @@ import {
   formatPercentValue,
   formatRate,
   formatUsd,
-  providerTokens,
   rangeLabel,
-  statusText,
-  toDateTimeLocal,
   tokenBreakdownDescription,
   type ModelUsageRow,
   type TokenTrendPoint,
 } from '@/features/dashboard/dashboard-data'
+import { ProviderHealthPanel } from '@/features/dashboard/ProviderHealthPanel'
+import { toLocalDateTimeInput } from '@/features/logs/log-view'
 import type { DashboardRange } from '@/services/dashboard.service'
-import type { ApiKey, DashboardStats, Provider, RequestLog } from '@/types'
+import type { ApiKey, Provider, RequestLog } from '@/types'
 import { buildOnboardingState, nextSetupPath, setupJourneySteps, type OnboardingState } from '@/features/dashboard/onboarding'
 import { apiKeyAccessForRole } from '@/features/api-keys/api-key-access'
 import { apiKeyExpiryState } from '@/features/api-keys/api-key-view'
@@ -49,9 +48,7 @@ import {
   Layers,
   Loader2,
   ScrollText,
-  TriangleAlert,
   WalletCards,
-  Wrench,
   Zap,
 } from 'lucide-react'
 import {
@@ -164,226 +161,6 @@ function RangeSelector({
       </div>
       {error && <p id="dashboard-custom-range-error" role="alert" className="max-w-lg text-xs text-destructive">{error}</p>}
     </div>
-  )
-}
-
-function providerStatusClass(status: DashboardStats['providerHealth'][number]['status']): string {
-  if (status === 'healthy') return 'bg-emerald-500'
-  if (status === 'degraded') return 'bg-amber-500'
-  if (status === 'cooldown') return 'bg-violet-500'
-  return 'bg-rose-500'
-}
-
-function GatewayOperationsPanel({
-  stats,
-  logs,
-  primaryModel,
-}: {
-  stats: DashboardStats
-  logs: RequestLog[]
-  primaryModel: string
-}) {
-  const isAdmin = useAuthStore((state) => state.currentUser?.role === 'admin')
-  const primaryProvider = stats.providerHealth.find((provider) => provider.status === 'healthy')
-    ?? stats.providerHealth[0]
-  const streamCount = logs.filter((log) => log.stream === 'stream').length
-  const errorCount = logs.filter((log) => log.status !== 'success').length
-  const healthyProviders = stats.providerHealth.filter((provider) => provider.status === 'healthy').length
-  const providerIssues = stats.providerHealth.filter(
-    (provider) => provider.status !== 'healthy' || provider.rechargeRequired,
-  )
-  const allProvidersHealthy = stats.providerHealth.length > 0 && providerIssues.length === 0
-
-  return (
-    <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-      <Card className="overflow-hidden">
-        <CardHeader className="border-b pb-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base">
-                {allProvidersHealthy
-                  ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  : <TriangleAlert className="h-4 w-4 text-amber-600" />}
-                运行状态
-              </CardTitle>
-              <p className="mt-1 text-xs text-muted-foreground">
-                基于 Provider 健康记录定位异常请求和上游账号问题。
-              </p>
-            </div>
-            <Badge variant={allProvidersHealthy ? 'success' : providerIssues.length > 0 ? 'warning' : 'secondary'}>
-              {allProvidersHealthy ? 'Provider 健康' : providerIssues.length > 0 ? `${providerIssues.length} 项需关注` : '等待 Provider'}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4 p-4">
-          <div className="grid overflow-hidden border-y bg-card lg:grid-cols-3 lg:divide-x">
-            <div className="px-3 py-3">
-              <p className="text-xs text-muted-foreground">可用 Provider</p>
-              <p className="mt-1 font-mono text-lg font-semibold">{healthyProviders} / {stats.providerHealth.length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">基于当前运行健康记录</p>
-            </div>
-            <div className="border-t px-3 py-3 lg:border-t-0">
-              <p className="text-xs text-muted-foreground">最近异常</p>
-              <p className="mt-1 font-mono text-lg font-semibold">{formatNumber(errorCount)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">最近 {logs.length} 条记录；不等同于协议错误</p>
-            </div>
-            <div className="border-t px-3 py-3 lg:border-t-0">
-              <p className="text-xs text-muted-foreground">当前首选路由</p>
-              <p className="mt-1 truncate font-mono text-sm font-semibold" title={primaryModel}>{primaryModel || '未配置'}</p>
-              <p className="mt-1 truncate text-xs text-muted-foreground">{primaryProvider?.displayName || '等待可用 Provider'}</p>
-            </div>
-          </div>
-
-          {providerIssues.length > 0 ? (
-            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900 dark:bg-amber-950/20">
-              {providerIssues.slice(0, 3).map((provider) => (
-                <div key={provider.providerId} className="flex items-start justify-between gap-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{provider.displayName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {provider.rechargeRequired
-                        ? '上游账号余额或额度需要处理'
-                        : provider.status === 'degraded'
-                          ? `调用成功率 ${provider.successRate.toFixed(1)}%，存在失败或客户端取消`
-                          : provider.status === 'cooldown'
-                            ? '路由暂时冷却，等待自动恢复'
-                            : 'Provider 当前不可用，请检查配置或上游服务'}
-                    </p>
-                  </div>
-                  {isAdmin && <Button asChild variant="ghost" size="sm"><Link to="/models">查看详情</Link></Button>}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/20">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{stats.providerHealth.length > 0 ? '当前没有需要处理的 Provider 异常。' : '尚无 Provider 健康记录，请先完成上游接入。'}</span>
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm"><Link to="/logs">查看请求日志</Link></Button>
-            {isAdmin && <Button asChild variant="outline" size="sm"><Link to="/models">管理模型与渠道</Link></Button>}
-            {streamCount > 0 && <Badge variant="outline" className="self-center">最近流式 {streamCount}</Badge>}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="border-b pb-4">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Wrench className="h-4 w-4 text-primary" />
-            上游渠道状态
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y">
-            {stats.providerHealth.slice(0, 5).map((provider) => (
-              <div key={provider.providerId} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className={cn('h-2 w-2 shrink-0 rounded-full', providerStatusClass(provider.status))} />
-                    <p className="truncate text-sm font-medium">{provider.displayName}</p>
-                    {provider.rechargeRequired && (
-                      <Badge variant="warning" className="shrink-0 text-[10px]">
-                        等待充值
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{provider.providerId}</p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="font-mono text-sm font-semibold">{provider.successRate.toFixed(1)}%</p>
-                  <p className="text-xs text-muted-foreground">{formatLatency(provider.avgLatencyMs)}</p>
-                </div>
-              </div>
-            ))}
-            {stats.providerHealth.length === 0 && (
-              <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                暂无 Provider
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
-
-function ProviderBreakdown({
-  providers,
-}: {
-  providers: DashboardStats['providerHealth']
-}) {
-  const activeProviders = providers.filter((provider) => provider.status === 'healthy' || provider.status === 'degraded')
-
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
-        <div>
-          <CardTitle className="text-base">按平台拆分</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">请求 · Token · 费用 · 健康状态</p>
-        </div>
-        <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-          {activeProviders.length} 个可用
-        </span>
-      </CardHeader>
-      <CardContent className="p-0">
-        {providers.length === 0 ? (
-          <EmptyState
-            icon={Database}
-            title="暂无 Provider 运行数据"
-            description="配置上游并完成请求后，这里会展示渠道健康、Token 与费用。"
-            className="py-8"
-          />
-        ) : (
-          <div className="grid gap-px border-y bg-border md:grid-cols-2 xl:grid-cols-3">
-            {providers.slice(0, 6).map((provider) => (
-              <div key={provider.providerId} className="min-w-0 bg-card px-4 py-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold">{provider.displayName}</p>
-                      {provider.rechargeRequired && (
-                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white">
-                          等待充值
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{provider.providerId}</p>
-                  </div>
-                  <span
-                    className={cn(
-                      'rounded-full px-2 py-0.5 text-xs font-medium',
-                      provider.status === 'healthy' && 'bg-emerald-500/10 text-emerald-600',
-                      provider.status === 'degraded' && 'bg-amber-500/10 text-amber-600',
-                      provider.status === 'cooldown' && 'bg-violet-500/10 text-violet-600',
-                      provider.status === 'down' && 'bg-rose-500/10 text-rose-600',
-                    )}
-                  >
-                    {statusText(provider.status)}
-                  </span>
-                </div>
-                <div className="mt-4 grid grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <p className="text-muted-foreground">请求</p>
-                    <p className="mt-1 font-mono font-semibold">{formatNumber(provider.requestsTotal)}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Token</p>
-                    <p className="mt-1 font-mono font-semibold">{formatNumber(providerTokens(provider))}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">费用</p>
-                    <p className="mt-1 font-mono font-semibold">{formatUsd(provider.costEstimateUsdTotal || 0, 4)}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
   )
 }
 
@@ -785,8 +562,8 @@ export function DashboardPage() {
   const catalogNow = useNow()
   const [selectedCatalogKeyId, setSelectedCatalogKeyId] = useState('')
   const [trendRange, setTrendRange] = useState<DashboardRange>('1d')
-  const [customFrom, setCustomFrom] = useState(() => toDateTimeLocal(Date.now() - DAY_MS))
-  const [customTo, setCustomTo] = useState(() => toDateTimeLocal(Date.now()))
+  const [customFrom, setCustomFrom] = useState(() => toLocalDateTimeInput(Date.now() - DAY_MS))
+  const [customTo, setCustomTo] = useState(() => toLocalDateTimeInput(Date.now()))
 
   const dashboardParams = useMemo(
     () => dashboardTrendParams(trendRange, customFrom, customTo),
@@ -856,9 +633,10 @@ export function DashboardPage() {
 
   const successSparkline = useMemo(() => {
     if (!stats) return []
-    return stats.requestTimeSeries.map((p, i) => {
-      const err = stats.errorTimeSeries[i]?.value ?? 0
-      return p.value === 0 ? 100 : Math.round(((p.value - err) / p.value) * 100)
+    return stats.requestTimeSeries.flatMap((p, i) => {
+      const errors = stats.errorTimeSeries[i]?.value
+      if (!p.value || errors == null) return []
+      return [Math.round(((p.value - errors) / p.value) * 100)]
     })
   }, [stats])
 
@@ -955,7 +733,6 @@ export function DashboardPage() {
   )
 
   const rangeName = rangeLabel(stats.trendRange?.range ?? trendRange)
-  const primaryModel = modelUsageRows[0]?.model ?? stats.topModels[0]?.model ?? '默认路由'
   const updatedAt = dataUpdatedAt
     ? new Date(dataUpdatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
     : '—'
@@ -1037,10 +814,10 @@ export function DashboardPage() {
           description="运维估算，不等同于 Provider 账单"
         />
         <MetricCard
-          title="进程平均延迟"
-          value={formatLatency(stats.avgLatencyMs)}
+          title="今日平均延迟"
+          value={stats.totalRequests > 0 ? formatLatency(stats.avgLatencyMs) : '—'}
           icon={Zap}
-          description="进程累计，不受范围筛选影响"
+          description="UTC 零点以来的业务请求"
         />
       </div>
 
@@ -1057,11 +834,7 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <GatewayOperationsPanel
-        stats={stats}
-        logs={logsData?.logs ?? []}
-        primaryModel={primaryModel}
-      />
+      <ProviderHealthPanel providers={stats.providerHealth} updatedAt={dataUpdatedAt} />
 
       {/* ---------------------------------------------------------------- */}
       {/* Full-width request volume chart                                  */}
@@ -1134,8 +907,6 @@ export function DashboardPage() {
           )}
         </CardContent>
       </Card>
-
-      <ProviderBreakdown providers={stats.providerHealth} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ModelDistributionCard rows={modelUsageRows} pieData={modelPieData} />

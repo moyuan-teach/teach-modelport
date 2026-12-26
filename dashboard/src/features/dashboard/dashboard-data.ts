@@ -1,3 +1,4 @@
+import { toLocalDateTimeInput } from '@/features/logs/log-view'
 import { formatNumber, parseDate } from '@/lib/utils'
 import type { DashboardRange, DashboardStatsParams } from '@/services/dashboard.service'
 import type { DashboardStats, RequestLog } from '@/types'
@@ -99,12 +100,6 @@ export function customRangeError(
   return null
 }
 
-export function toDateTimeLocal(timestamp: number): string {
-  const date = new Date(timestamp)
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-  return localDate.toISOString().slice(0, 16)
-}
-
 export function dateTimeLocalToMillis(value: string): string | undefined {
   const timestamp = new Date(value).getTime()
   return Number.isFinite(timestamp) ? String(timestamp) : undefined
@@ -153,8 +148,8 @@ export function currentLogFilters(
     return { dateFrom: customFrom || undefined, dateTo: customTo || undefined }
   }
   return {
-    dateFrom: toDateTimeLocal(now - RANGE_MS[range]),
-    dateTo: toDateTimeLocal(now),
+    dateFrom: toLocalDateTimeInput(now - RANGE_MS[range]),
+    dateTo: toLocalDateTimeInput(now),
   }
 }
 
@@ -273,13 +268,10 @@ export function buildTokenTrend(
   })
 }
 
-export function providerTokens(provider: DashboardStats['providerHealth'][number]): number {
-  return (
-    (provider.inputTokensTotal || 0)
-    + (provider.outputTokensTotal || 0)
-    + (provider.cacheWriteTokensTotal || 0)
-    + (provider.cacheReadTokensTotal || 0)
-  )
+export function providerTokens(provider: DashboardStats['providerHealth'][number]): number | null {
+  const parts = [provider.inputTokensTotal, provider.outputTokensTotal, provider.cacheWriteTokensTotal, provider.cacheReadTokensTotal]
+  if (parts.every((value) => value == null)) return null
+  return parts.reduce<number>((sum, value) => sum + (value ?? 0), 0)
 }
 
 export function statusText(status: DashboardStats['providerHealth'][number]['status']): string {

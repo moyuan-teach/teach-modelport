@@ -20,7 +20,7 @@ import {
   clientProtocolLabel,
   formatCompactTokenCount,
   formatInteger,
-  formatMoney,
+  displayedLogCost,
   latencyTone,
   parseLogDate,
   protocolLabel,
@@ -174,10 +174,9 @@ function TokensCell({ log }: { log: RequestLog }) {
 }
 
 function CostCell({ log }: { log: RequestLog }) {
-  const displayedCost = log.billableCost ?? log.costEstimate ?? 0
   return (
     <div className="space-y-1 text-center">
-      <div className="font-mono text-sm font-semibold">{formatMoney(displayedCost, 6)}</div>
+      <div className="font-mono text-sm font-semibold">{displayedLogCost(log)}</div>
       <div className="text-xs text-muted-foreground">
         {reconciliationStatusLabel(log.reconciliationStatus)} · {billingModeLabel(log.billingMode)}
       </div>
@@ -347,7 +346,10 @@ function MobileLogCard({ log, onSelect }: { log: RequestLog; onSelect: (log: Req
       <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-muted/30 p-2.5 text-xs">
         <div><p className="text-muted-foreground">延迟</p><p className="mt-1 font-mono font-medium">{formatLatency(log.latencyMs)}</p></div>
         <div><p className="text-muted-foreground">Token</p><p className="mt-1 font-mono font-medium">{formatCompactTokenCount(totalTokens)}</p></div>
-        <div><p className="text-muted-foreground">费用</p><p className="mt-1 font-mono font-medium">{formatMoney(log.costEstimate || 0, 4)}</p></div>
+        <div className="min-w-0">
+          <p className="text-muted-foreground">{reconciliationStatusLabel(log.reconciliationStatus)}</p>
+          <p className="mt-1 wrap-anywhere font-mono font-medium">{displayedLogCost(log)}</p>
+        </div>
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -374,7 +376,6 @@ export function LogsTable({
   start,
   end,
   pageSizeOptions,
-  isLoading,
   onPageChange,
   onPageSizeChange,
   onSelectLog,
@@ -387,7 +388,6 @@ export function LogsTable({
   start: number
   end: number
   pageSizeOptions: number[]
-  isLoading: boolean
   onPageChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
   onSelectLog: (log: RequestLog) => void
@@ -423,7 +423,7 @@ export function LogsTable({
           </div>
         </div>
 
-        {logs.length === 0 && !isLoading ? (
+        {logs.length === 0 ? (
           <div className="flex h-60 flex-col items-center justify-center gap-2 text-center">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
               <Search className="h-5 w-5" />

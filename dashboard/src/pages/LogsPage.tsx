@@ -4,15 +4,14 @@ import { useLogById, useLogs, useProviders } from '@/hooks'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/shared/ErrorState'
-import { LoadingPage } from '@/components/shared/LoadingPage'
+import { Skeleton } from '@/components/shared/Skeleton'
+import { LOG_PAGE_SIZES, logViewSearchParams, logViewStateFromSearchParams, reversedLogRange, timeRangeToDates } from '@/features/logs/log-view'
 import { cn } from '@/lib/utils'
 import { AlertTriangle, Radio, RefreshCw } from 'lucide-react'
 import type { LogFilters, RequestLog } from '@/types'
 import {
   clampLogPage,
   formatInteger,
-  logViewSearchParams,
-  logViewStateFromSearchParams,
   mergeProviderOptions,
 } from './logs/log-utils'
 import { LogsSummaryGrid } from './logs/LogsSummary'
@@ -20,13 +19,13 @@ import { LogsFilters } from './logs/LogsFilters'
 import { LogsTable } from './logs/LogsTable'
 import { LogsDrawer } from './logs/LogsDrawer'
 
-const LOG_PAGE_SIZE_OPTIONS = [20, 50, 100, 200]
 const EMPTY_LOGS: RequestLog[] = []
 
 export function LogsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const viewState = useMemo(() => logViewStateFromSearchParams(searchParams), [searchParams])
   const { filters, page: logPage, pageSize: logPageSize } = viewState
+  const rangeError = reversedLogRange(filters)
   const [liveMode, setLiveMode] = useState(false)
   const [selectedLog, setSelectedLog] = useState<RequestLog | null>(null)
   const {
@@ -45,7 +44,7 @@ export function LogsPage() {
     isFetching,
     isLoading,
     refetch,
-  } = useLogs(filters, logPage, logPageSize)
+  } = useLogs(filters, logPage, logPageSize, !rangeError)
   const logs = data?.logs ?? EMPTY_LOGS
   const total = data?.total || 0
   const summary = data?.summary
@@ -73,12 +72,12 @@ export function LogsPage() {
 
   // Live mode: refetch every 3 seconds
   useEffect(() => {
-    if (!liveMode) return
+    if (!liveMode || rangeError) return
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refetch()
     }, 3000)
     return () => clearInterval(id)
-  }, [liveMode, refetch])
+  }, [liveMode, rangeError, refetch])
 
   const handleFiltersChange = (next: LogFilters) => {
     if (next.dateTo) setLiveMode(false)
@@ -102,7 +101,7 @@ export function LogsPage() {
   const handleLiveToggle = () => {
     const nextLiveMode = !liveMode
     if (nextLiveMode && filters.dateTo) {
-      handleFiltersChange({ ...filters, dateTo: undefined })
+      handleFiltersChange({ ...filters, dateFrom: filters.dateFrom || timeRangeToDates('24h').dateFrom, dateTo: undefined })
     }
     setLiveMode(nextLiveMode)
   }
@@ -115,20 +114,6 @@ export function LogsPage() {
   }
 
   const closeDrawer = useCallback(() => setSelectedLog(null), [])
-
-  if (isError && !data) {
-    return (
-      <ErrorState
-        title="请求日志加载失败"
-        message={error instanceof Error ? error.message : '无法读取持久化请求日志，请检查后端与登录状态。'}
-        onRetry={() => void refetch()}
-      />
-    )
-  }
-
-  if (isLoading) {
-    return <LoadingPage />
-  }
 
   const updatedAt = dataUpdatedAt
     ? new Date(dataUpdatedAt).toLocaleTimeString('zh-CN', {
@@ -151,12 +136,14 @@ export function LogsPage() {
                 持久化日志
               </Badge>
               <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-                {formatInteger(total)} 条结果
+                <span aria-live="polite">
+                  {rangeError ? '请修改时间' : data ? `${formatInteger(total)} 条结果` : isError ? '加载失败' : '正在查询…'}
+                </span>
               </Badge>
             </div>
             <h1 className="text-2xl font-bold tracking-tight">请求日志</h1>
             <p className="max-w-3xl text-sm text-muted-foreground">
-              从真实请求记录中排查路由、身份、缓存、计费与延迟；最后更新于 {updatedAt}。
+              排查渠道、身份、费用与延迟。{data && `最后更新于 ${updatedAt}。`}
             </p>
           </div>
 
@@ -205,31 +192,45 @@ export function LogsPage() {
         </div>
       )}
 
-      {/* Summary cards */}
-      <LogsSummaryGrid summary={summary} />
-
       {/* Filters */}
       <LogsFilters
         filters={filters}
         onFiltersChange={handleFiltersChange}
         providers={providerOptions}
+        rangeError={rangeError}
       />
 
-      {/* Table */}
-      <LogsTable
-        logs={logs}
-        total={total}
-        page={currentLogPage}
-        pageSize={logPageSize}
-        totalPages={totalLogPages}
-        start={logPageStart}
-        end={logPageEnd}
-        pageSizeOptions={LOG_PAGE_SIZE_OPTIONS}
-        isLoading={isLoading}
-        onPageChange={handleLogPageChange}
-        onPageSizeChange={handleLogPageSizeChange}
-        onSelectLog={setSelectedLog}
-      />
+      {!rangeError && (
+        isLoading ? (
+          <div aria-busy="true" aria-label="正在查询日志" className="space-y-4">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-80" />
+          </div>
+        ) : isError && !data ? (
+          <ErrorState
+            title="请求日志加载失败"
+            message={error instanceof Error ? error.message : '请检查网关与登录状态。'}
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <>
+            <LogsSummaryGrid summary={summary} />
+            <LogsTable
+              logs={logs}
+              total={total}
+              page={currentLogPage}
+              pageSize={logPageSize}
+              totalPages={totalLogPages}
+              start={logPageStart}
+              end={logPageEnd}
+              pageSizeOptions={LOG_PAGE_SIZES}
+              onPageChange={handleLogPageChange}
+              onPageSizeChange={handleLogPageSizeChange}
+              onSelectLog={setSelectedLog}
+            />
+          </>
+        )
+      )}
 
       {/* Detail drawer */}
       <LogsDrawer

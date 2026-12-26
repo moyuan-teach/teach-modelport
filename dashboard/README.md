@@ -99,20 +99,22 @@ attention.
   by `/admin/logs`—including the persisted request ID—should be labelled as
   observed data. Do not label a usage-record UUID as a trace ID or claim a
   stored internal protocol IR.
-- Log filters and pagination are delegated to `/admin/logs`; totals and summary
-  cards come from the complete filtered-set response, and the drawer fetches
-  `/admin/logs/{id}`. A row without `requestId` can be an aggregate metrics
-  fallback rather than an individual persisted request.
-- Dashboard trend charts and range cards are aggregated by
-  `/admin/dashboard` over every retained row in the selected window, not the
-  current logs page. The response identifies `persisted-usage`,
-  `process-metrics-estimate`, or `empty`, flags estimates, and warns when the
-  retention cap may have evicted older rows. Custom ranges are capped at 90
-  days.
-- Token and cost values are estimates. Log `billingMode` distinguishes
-  `upstream-returned` token provenance from `local-estimate`; an attempt-level
-  preflight row has zero usage, while earlier ingress failures may have no
-  persisted row. Neither consumes quota/spend.
+- The dashboard uses two time windows. Charts and range cards use the
+  selected interval (up to 90 days). Provider usage and average latency use
+  business requests from UTC midnight, as defined in
+  [dashboard_view.rs](../src/routes/dashboard_view.rs). The channel list
+  checks account issues alongside runtime health and keeps every channel
+  searchable, including inactive ones.
+- Each channel opens its business logs from the same UTC midnight. Both
+  pages use [log-view.ts](src/features/logs/log-view.ts) for URL filters.
+  It serializes timestamps as epoch milliseconds and presents local time
+  in the form. Invalid intervals pause the query. Each response updates
+  the results independently so that the filter fields retain focus.
+- The server applies filters and pagination at `/admin/logs`. Summary cards
+  describe the complete filtered set. The drawer fetches `/admin/logs/{id}`.
+  Desktop rows and mobile cards prefer `billableCost`, including an explicit
+  zero. They fall back to `costEstimate` and show a dash when both are absent.
+  Log `billingMode` identifies the source of token counts.
   Live-stream completion/final usage currently has additional limits documented
   in [Operations](../docs/OPERATIONS.md#request-logs).
 

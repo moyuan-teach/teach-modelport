@@ -16,19 +16,35 @@ import {
   UserRound,
   WalletCards,
   Wrench,
+  X,
   Zap,
 } from 'lucide-react'
 import type { LogFilters, RequestStatus, StreamMode, ToolUseMode, TrafficClass } from '@/types'
-import { timeRangeToDates, type TimeRange } from './log-utils'
+import { TIME_RANGE_MS, timeRangeToDates, type TimeRange } from '@/features/logs/log-view'
+import { trafficClassLabel } from './log-utils'
 
 const ALL = '__all__'
 
-const TIME_RANGE_OPTIONS: { value: TimeRange; label: string; durationMs: number }[] = [
-  { value: '1h', label: '最近 1 小时', durationMs: 60 * 60 * 1000 },
-  { value: '6h', label: '最近 6 小时', durationMs: 6 * 60 * 60 * 1000 },
-  { value: '24h', label: '最近 24 小时', durationMs: 24 * 60 * 60 * 1000 },
-  { value: '7d', label: '最近 7 天', durationMs: 7 * 24 * 60 * 60 * 1000 },
+const TIME_RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
+  { value: '1h', label: '最近 1 小时' },
+  { value: '6h', label: '最近 6 小时' },
+  { value: '24h', label: '最近 24 小时' },
+  { value: '7d', label: '最近 7 天' },
 ]
+
+// These include URL-only fields, which otherwise silently narrow the results.
+function filterTags(filters: LogFilters) {
+  const tags: { key: keyof LogFilters; label: string }[] = []
+  if (filters.userId) tags.push({ key: 'userId', label: `用户 ID · ${filters.userId}` })
+  if (filters.apiKeyId) tags.push({ key: 'apiKeyId', label: `密钥 ID · ${filters.apiKeyId}` })
+  if (filters.model) tags.push({ key: 'model', label: `模型 · ${filters.model}` })
+  if (filters.username) tags.push({ key: 'username', label: `用户 · ${filters.username}` })
+  if (filters.group) tags.push({ key: 'group', label: `密钥标签 · ${filters.group}` })
+  if (filters.stream) tags.push({ key: 'stream', label: filters.stream === 'stream' ? '流式' : '非流式' })
+  if (filters.toolUse) tags.push({ key: 'toolUse', label: filters.toolUse === 'requested' ? 'Tool Use' : '非 Tool Use' })
+  if (filters.trafficClass) tags.push({ key: 'trafficClass', label: `${trafficClassLabel(filters.trafficClass)}流量` })
+  return tags
+}
 
 // ── Filter field wrapper ─────────────────────────────────────────
 
@@ -44,7 +60,7 @@ function FilterField({
   className?: string
 }) {
   return (
-    <div className={cn('space-y-1.5', className)}>
+    <div className={cn('min-w-0 space-y-1.5', className)}>
       <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />
         <span>{label}</span>
@@ -110,17 +126,21 @@ export function LogsFilters({
   filters,
   onFiltersChange,
   providers,
+  rangeError,
 }: {
   filters: LogFilters
   onFiltersChange: (next: LogFilters) => void
   providers: string[]
+  rangeError: boolean
 }) {
-  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [advancedOpen, setAdvancedOpen] = useState(rangeError)
+  const [revision, setRevision] = useState(0)
+  const tags = filterTags(filters)
   const activeQuickRange = useMemo(() => {
     if (!filters.dateFrom || !filters.dateTo) return null
     const durationMs = new Date(filters.dateTo).getTime() - new Date(filters.dateFrom).getTime()
     if (!Number.isFinite(durationMs)) return null
-    return TIME_RANGE_OPTIONS.find((option) => Math.abs(option.durationMs - durationMs) < 60_000)?.value ?? null
+    return TIME_RANGE_OPTIONS.find((option) => Math.abs(TIME_RANGE_MS[option.value] - durationMs) < 60_000)?.value ?? null
   }, [filters.dateFrom, filters.dateTo])
   const activeFilterCount = useMemo(
     () => Object.entries(filters)
@@ -141,6 +161,8 @@ export function LogsFilters({
   }
 
   const reset = () => {
+    // Drop pending debounced edits as well as committed filters.
+    setRevision((previous) => previous + 1)
     onFiltersChange(timeRangeToDates('24h'))
   }
 
@@ -186,7 +208,7 @@ export function LogsFilters({
                 key={opt.value}
                 variant={isActive ? 'default' : 'outline'}
                 size="sm"
-                className="h-7 text-xs"
+                className="h-8 text-xs"
                 onClick={() => handleTimeRange(opt.value)}
                 aria-pressed={isActive}
               >
@@ -198,7 +220,7 @@ export function LogsFilters({
             type="button"
             variant="ghost"
             size="sm"
-            className="ml-auto h-7 gap-1 text-xs"
+            className="ml-auto h-8 gap-1 text-xs"
             onClick={() => setAdvancedOpen((open) => !open)}
             aria-expanded={advancedOpen}
           >
@@ -209,7 +231,7 @@ export function LogsFilters({
         </div>
 
         {/* Primary filters */}
-        <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-12">
+        <div key={`primary-${revision}`} className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-12">
           <FilterField label="关键词" icon={Search} className="md:col-span-2 xl:col-span-6">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -227,7 +249,7 @@ export function LogsFilters({
               value={filters.provider || ALL}
               onValueChange={(v) => update({ provider: v === ALL ? undefined : v })}
             >
-              <SelectTrigger className="h-10">
+              <SelectTrigger className="h-10" aria-label="按Provider筛选">
                 <SelectValue placeholder="全部 Provider" />
               </SelectTrigger>
               <SelectContent>
@@ -248,7 +270,7 @@ export function LogsFilters({
                 update({ status: v === ALL ? undefined : (v as RequestStatus) })
               }
             >
-              <SelectTrigger className="h-10">
+              <SelectTrigger className="h-10" aria-label="按状态筛选">
                 <SelectValue placeholder="全部状态" />
               </SelectTrigger>
               <SelectContent>
@@ -263,10 +285,12 @@ export function LogsFilters({
         </div>
 
         {advancedOpen && (
-          <div className="grid gap-3 border-t bg-muted/[0.06] p-4 md:grid-cols-2 xl:grid-cols-12">
+          <div key={`advanced-${revision}`} className="grid gap-3 border-t bg-muted/[0.06] p-4 md:grid-cols-2 xl:grid-cols-12">
             <FilterField label="开始时间" icon={CalendarClock} className="xl:col-span-3">
               <Input
                 type="datetime-local"
+                aria-invalid={rangeError}
+                aria-describedby={rangeError ? 'log-range-error' : undefined}
                 aria-label="日志开始时间"
                 className="h-10"
                 value={filters.dateFrom || ''}
@@ -279,6 +303,8 @@ export function LogsFilters({
             <FilterField label="结束时间" icon={CalendarClock} className="xl:col-span-3">
               <Input
                 type="datetime-local"
+                aria-invalid={rangeError}
+                aria-describedby={rangeError ? 'log-range-error' : undefined}
                 aria-label="日志结束时间"
                 className="h-10"
                 value={filters.dateTo || ''}
@@ -315,7 +341,7 @@ export function LogsFilters({
                   update({ stream: v === ALL ? undefined : (v as StreamMode) })
                 }
               >
-                <SelectTrigger className="h-10">
+                <SelectTrigger className="h-10" aria-label="按响应模式筛选">
                   <SelectValue placeholder="全部模式" />
                 </SelectTrigger>
                 <SelectContent>
@@ -333,7 +359,7 @@ export function LogsFilters({
                   update({ toolUse: v === ALL ? undefined : (v as ToolUseMode) })
                 }
               >
-                <SelectTrigger className="h-10">
+                <SelectTrigger className="h-10" aria-label="按Tool Use筛选">
                   <SelectValue placeholder="全部工作流" />
                 </SelectTrigger>
                 <SelectContent>
@@ -351,7 +377,7 @@ export function LogsFilters({
                   update({ trafficClass: v === ALL ? undefined : (v as TrafficClass) })
                 }
               >
-                <SelectTrigger className="h-10">
+                <SelectTrigger className="h-10" aria-label="按流量类型筛选">
                   <SelectValue placeholder="全部流量" />
                 </SelectTrigger>
                 <SelectContent>
@@ -364,6 +390,25 @@ export function LogsFilters({
             </FilterField>
           </div>
         )}
+        {rangeError && (
+          <p role="alert" id="log-range-error" className="px-4 pb-3 text-sm text-destructive">
+            开始时间晚于结束时间。请在更多筛选里调整时间，或选择快速范围。
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 border-t bg-muted/15 px-4 py-2.5 text-xs">
+          <span className="mr-auto flex flex-wrap items-center gap-1.5 text-muted-foreground">
+            <CalendarClock className="size-3.5" aria-hidden />
+            {filters.dateFrom?.replace('T', ' ') || '不限起点'} 至 {filters.dateTo?.replace('T', ' ') || '现在'}
+          </span>
+          {tags.map(({ key, label }) => (
+            <button key={key} type="button" aria-label={`移除${label}`} title={label}
+              className="flex min-h-8 max-w-full items-center gap-1.5 rounded-md border border-primary/20 bg-primary/5 px-2 text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary"
+              onClick={() => update({ [key]: undefined })}>
+              <span className="truncate">{label}</span>
+              <X aria-hidden className="size-3.5 shrink-0" />
+            </button>
+          ))}
+        </div>
       </CardContent>
     </Card>
   )
